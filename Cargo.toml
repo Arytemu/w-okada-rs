@@ -1,0 +1,41 @@
+[package]
+name = "w-okada-rs"
+version = "1.0.0"
+edition = "2021"
+description = "High-performance Rust desktop rewrite of W-Okada Voice Changer with native audio I/O, ONNX Runtime inference, built-in .pth->.onnx converter, and guided virtual-mic setup"
+license = "MIT"
+
+[dependencies]
+# Desktop GUI (pure Rust, GPU-accelerated, no Electron)
+eframe = "0.31"
+egui = "0.31"
+rfd = "0.15"
+
+# Low-latency cross-platform audio I/O & lock-free ring buffers
+cpal = "0.15"
+ringbuf = "0.4"
+
+# ONNX Runtime bindings (enable cuda / directml / coreml features as needed)
+ort = "2.0.0-rc.10"
+
+# Configuration, logging & utilities
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+directories = "6.0"
+anyhow = "1.0"
+thiserror = "2.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+parking_lot = "0.12"
+
+[features]
+default = []
+cuda = ["ort/cuda"]
+directml = ["ort/directml"]
+coreml = ["ort/coreml"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

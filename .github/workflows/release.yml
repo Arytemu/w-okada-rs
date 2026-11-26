@@ -1,0 +1,113 @@
+name: Release (Windows, macOS, Linux)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental || false }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: w-okada-rs-linux-x86_64-cuda
+            features: "--features cuda"
+            ext: ""
+            archive: tar.gz
+          - os: ubuntu-latest
+            artifact: w-okada-rs-linux-x86_64-cpu
+            features: ""
+            ext: ""
+            archive: tar.gz
+          - os: windows-latest
+            artifact: w-okada-rs-windows-x86_64-directml
+            features: "--features directml"
+            ext: ".exe"
+            archive: zip
+          - os: windows-latest
+            artifact: w-okada-rs-windows-x86_64-cuda
+            features: "--features cuda"
+            ext: ".exe"
+            archive: zip
+          - os: macos-latest
+            artifact: w-okada-rs-macos-arm64-coreml
+            features: "--features coreml"
+            ext: ""
+            archive: tar.gz
+          - os: macos-15-intel
+            artifact: w-okada-rs-macos-x86_64-cpu
+            features: ""
+            ext: ""
+            archive: tar.gz
+            experimental: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux audio & GUI dev libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libgtk-3-dev pkg-config
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cargo cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release ${{ matrix.features }}
+
+      - name: Package Unix archive (.tar.gz)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          mkdir -p dist/${{ matrix.artifact }}
+          cp target/release/w-okada-rs dist/${{ matrix.artifact }}/
+          cp README.md config.example.toml dist/${{ matrix.artifact }}/
+          cp -f target/release/libonnxruntime* dist/${{ matrix.artifact }}/ 2>/dev/null || true
+          tar -czf ${{ matrix.artifact }}.tar.gz -C dist ${{ matrix.artifact }}
+
+      - name: Package Windows archive (.zip)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "dist\${{ matrix.artifact }}" | Out-Null
+          Copy-Item "target\release\w-okada-rs.exe" "dist\${{ matrix.artifact }}\"
+          Copy-Item "README.md", "config.example.toml" "dist\${{ matrix.artifact }}\"
+          Get-ChildItem "target\release\onnxruntime*.dll" -ErrorAction SilentlyContinue | Copy-Item -Destination "dist\${{ matrix.artifact }}\"
+          Compress-Archive -Path "dist\${{ matrix.artifact }}" -DestinationPath "${{ matrix.artifact }}.zip" -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.${{ matrix.archive }}
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*

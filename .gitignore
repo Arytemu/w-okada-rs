@@ -1,0 +1,7 @@
+/target
+**/*.rs.bk
+*.wav
+*.onnx
+*.pth
+*.index
+.DS_Store
