@@ -65,7 +65,16 @@ jobs:
       - name: Cargo cache
         uses: Swatinem/rust-cache@v2
 
-      - name: Build release binary
+      - name: Build release binary (macOS)
+        if: runner.os == 'macOS'
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "13.4"
+        run: |
+          CLANG_RT=$(clang --print-file-name=libclang_rt.osx.a)
+          RUSTFLAGS="-C link-arg=$CLANG_RT" cargo build --release ${{ matrix.features }}
+
+      - name: Build release binary (Linux & Windows)
+        if: runner.os != 'macOS'
         run: cargo build --release ${{ matrix.features }}
 
       - name: Package Unix archive (.tar.gz)
