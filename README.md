@@ -23,20 +23,6 @@
 | **Linux x64** | `w-okada-rs-linux-x86_64-cuda.tar.gz` | NVIDIA CUDA 13 + cuDNN 9 | Автоматически (PipeWire `VoxShift Microphone`) |
 | **Linux x64** | `w-okada-rs-linux-x86_64-cpu.tar.gz` | CPU | Автоматически (PipeWire `VoxShift Microphone`) |
 
-## Как выпустить релиз на GitHub
-
-```bash
-git init
-git add .
-git commit -m "Release w-okada-rs v1.0.0"
-git remote add origin https://github.com/<ваш-логин>/w-okada-rs.git
-git push -u origin main
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-После пуша тега `v1.0.0` откройте вкладку **Actions** → **Release (Windows, macOS, Linux)** — через ~5–8 минут все сборки появятся в разделе **Releases**.
-
 ## Локальная сборка
 
 - **Linux (CUDA):** `LD_LIBRARY_PATH=/opt/cuda/lib64:/usr/lib cargo run --release --features cuda`
